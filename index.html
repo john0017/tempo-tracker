@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101510">
+  <meta name="description" content="A simple home for meals, macros, meal prep and training progress.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <title>Tempo — Food & Training</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#today" aria-label="Tempo home"><span class="brand-mark">t</span><span>tempo</span></a>
+      <div class="top-actions"><button class="icon-btn" id="date-button" aria-label="Choose date">Today <span aria-hidden="true">⌄</span></button><button class="avatar" id="settings-button" aria-label="Targets and settings">J</button></div>
+    </header>
+
+    <main id="view" tabindex="-1"></main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-view="today"><span class="nav-icon">◫</span><span>Today</span></button>
+      <button class="nav-item" data-view="meals"><span class="nav-icon">◉</span><span>Meals</span></button>
+      <button class="nav-item nav-main" data-view="workout"><span class="nav-icon">＋</span><span>Train</span></button>
+      <button class="nav-item" data-view="progress"><span class="nav-icon">↗</span><span>Progress</span></button>
+      <button class="nav-item" data-view="library"><span class="nav-icon">▤</span><span>Library</span></button>
+    </nav>
+  </div>
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>
