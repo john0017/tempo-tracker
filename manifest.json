@@ -1,0 +1,10 @@
+{
+  "name": "Tempo — Food & Training",
+  "short_name": "Tempo",
+  "description": "Track meals, macros, prep and training progress.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101510",
+  "theme_color": "#101510",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
