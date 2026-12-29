@@ -1,7 +1,7 @@
-name: Deploy Tempo to GitHub Pages
+name: Publish Tempo environments
 on:
   push:
-    branches: [main]
+    branches: [main, uat, dev]
   workflow_dispatch:
 permissions:
   contents: read
@@ -9,19 +9,40 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
-  deploy:
+  publish:
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: sources/main
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: uat
+          path: sources/uat
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: sources/dev
+          persist-credentials: false
+      - name: Assemble public app files from each branch
+        run: |
+          for branch in main uat dev; do
+            target="site/$branch"
+            if [ "$branch" = main ]; then target=site; fi
+            mkdir -p "$target"
+            (cd "sources/$branch" && cp -R index.html app.js styles.css manifest.json sw.js icons "$GITHUB_WORKSPACE/$target/")
+          done
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
-      - name: Deploy
-        id: deployment
+          path: site
+      - id: deploy
         uses: actions/deploy-pages@v4

@@ -1,4 +1,11 @@
-const STORE = 'tempo-food-training-v1';
+const stage = location.pathname.match(/^\/tempo-tracker\/(dev|uat)(?:\/|$)/)?.[1];
+const STORE = 'tempo-food-training-v1' + (stage ? '-' + stage : '');
+if (stage) {
+  const badge = document.createElement('span');
+  badge.className = 'pill';
+  badge.textContent = stage.toUpperCase();
+  document.querySelector('.brand').append(badge);
+}
 const $ = (q, root=document) => root.querySelector(q);
 const $$ = (q, root=document) => [...root.querySelectorAll(q)];
 const todayISO = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
@@ -80,7 +87,78 @@ function settingsModal(){const t=state.targets,p=state.profile;showModal('Target
 function dateModal(){showModal('Choose a day',`<div class="form-stack"><div class="field"><label>View logs and plans for</label><input class="input" id="date-input" type="date" value="${esc(keyDate())}"></div><button class="btn btn-primary btn-block" id="date-save">Open day</button><button class="btn btn-quiet btn-block" id="date-today">Go to today</button></div>`);$('#date-save').addEventListener('click',()=>{selectedDate=$('#date-input').value||todayISO();closeModal();render();});$('#date-today').addEventListener('click',()=>{selectedDate=todayISO();closeModal();render();});}
 
 function startWorkoutModal(){showModal('Start workout',`<form id="start-workout-form" class="form-stack"><div class="field"><label>Session name</label><input class="input" name="name" value="Full body" required></div><p class="helper">Add strength movements and interval blocks as you go. Your session is saved on this device until you finish it.</p><button class="btn btn-primary btn-block" type="submit">Start session</button></form>`);$('#start-workout-form').addEventListener('submit',e=>{e.preventDefault();state.activeWorkout={id:makeId(),name:e.currentTarget.elements.name.value.trim(),date:keyDate(),startedAt:Date.now(),blocks:[],notes:''};save();closeModal();currentView='workout';render();});}
-function addExerciseModal(){showModal('Add strength exercise',`<form id="exercise-form" class="form-stack"><div class="field"><label>Exercise</label><input class="input" name="name" list="exercise-suggestions" required placeholder="e.g. Goblet squat"><datalist id="exercise-suggestions">${['Squat','Deadlift','Bench press','Overhead press','Row','Lat pulldown','Lunge','Push-up','Pull-up','Hip thrust','Plank'].map(x=>`<option>${x}</option>`).join('')}</datalist></div><div class="field-grid three"><div class="field"><label>Sets</label><input class="input" name="sets" type="number" min="1" max="20" value="3"></div><div class="field"><label>Rest seconds</label><input class="input" name="rest" type="number" min="0" value="90"></div><div class="field"><label>Category</label><select class="select" name="category"><option>Strength</option><option>Bodyweight</option><option>Mobility</option></select></div></div><label class="toggle"><input type="checkbox" name="warmup"> Include a warm-up set</label><button class="btn btn-primary btn-block" type="submit">Add exercise</button></form>`);$('#exercise-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,sets=[];if(f.elements.warmup.checked)sets.push({reps:'',weight:'',done:false,warmup:true});for(let i=0;i<Math.max(1,Math.min(20,n(f.elements.sets.value)||3));i++)sets.push({reps:'',weight:'',done:false});state.activeWorkout.blocks.push({type:'strength',name:f.elements.name.value.trim(),category:f.elements.category.value,rest:n(f.elements.rest.value)||90,warmup:f.elements.warmup.checked,rpe:'',sets});save();closeModal();render();});}
+
+const exerciseCatalogURL = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@v1.0.0/dist/exercises.json';
+let exerciseCatalogRequest;
+
+function loadExerciseCatalog() {
+  if (!exerciseCatalogRequest) {
+    exerciseCatalogRequest = fetch(exerciseCatalogURL).then(async response => {
+      if (!response.ok) throw new Error('Catalog unavailable');
+      const rows = await response.json();
+      return rows.map(row => ({
+        ...row,
+        searchText: [row.name, row.equipment, ...row.primaryMuscles, ...row.secondaryMuscles]
+          .join(' ').toLowerCase()
+      }));
+    }).catch(error => {
+      exerciseCatalogRequest = null;
+      throw error;
+    });
+  }
+  return exerciseCatalogRequest;
+}
+
+async function setupExerciseSearch(form) {
+  const name = form.elements.namedItem('name');
+  const results = form.querySelector('.exercise-results');
+  const detail = form.querySelector('.exercise-detail');
+  const status = form.querySelector('.exercise-status');
+  try {
+    const exercises = await loadExerciseCatalog();
+    if (!form.isConnected) return;
+    function search() {
+      detail.replaceChildren();
+      results.replaceChildren();
+      const words = name.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      if (!words.length) {
+        status.textContent = 'Search ' + exercises.length + ' exercises by name, muscle or equipment.';
+        return;
+      }
+      const matches = exercises.filter(row => words.every(word => row.searchText.includes(word)));
+      status.textContent = matches.length ? 'Showing ' + Math.min(matches.length, 15) + ' of ' + matches.length + ' matches' : 'Use this name to add a custom exercise.';
+      for (const row of matches.slice(0, 15)) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-quiet';
+        button.textContent = row.name + ' · ' + row.primaryMuscles.join(', ');
+        button.onclick = () => {
+          name.value = row.name;
+          results.replaceChildren();
+          status.textContent = [row.equipment, row.primaryMuscles.join(', ')].filter(Boolean).join(' · ');
+          const summary = document.createElement('summary');
+          summary.textContent = 'View instructions';
+          const steps = document.createElement('ol');
+          for (const instruction of row.instructions) {
+            const step = document.createElement('li');
+            step.textContent = instruction;
+            steps.append(step);
+          }
+          const instructions = document.createElement('details');
+          instructions.append(summary, steps);
+          detail.replaceChildren(instructions);
+        };
+        results.append(button);
+      }
+    }
+    name.addEventListener('input', search);
+    search();
+  } catch {
+    status.textContent = 'Catalog unavailable. Enter an exercise name to continue.';
+  }
+}
+
+function addExerciseModal(){showModal('Add strength exercise',`<form id="exercise-form" class="form-stack"><div class="field"><label>Exercise</label><input class="input" name="name" required placeholder="Name, muscle or equipment"><small class="helper exercise-status" role="status">Loading exercise library…</small><div class="grid exercise-results" style="max-height:28vh;overflow:auto"></div><div class="exercise-detail"></div></div><div class="field-grid three"><div class="field"><label>Sets</label><input class="input" name="sets" type="number" min="1" max="20" value="3"></div><div class="field"><label>Rest seconds</label><input class="input" name="rest" type="number" min="0" value="90"></div><div class="field"><label>Category</label><select class="select" name="category"><option>Strength</option><option>Bodyweight</option><option>Mobility</option></select></div></div><label class="toggle"><input type="checkbox" name="warmup"> Include a warm-up set</label><button class="btn btn-primary btn-block" type="submit">Add exercise</button></form>`);setupExerciseSearch($('#exercise-form'));$('#exercise-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget,sets=[];if(f.elements.warmup.checked)sets.push({reps:'',weight:'',done:false,warmup:true});for(let i=0;i<Math.max(1,Math.min(20,n(f.elements.sets.value)||3));i++)sets.push({reps:'',weight:'',done:false});state.activeWorkout.blocks.push({type:'strength',name:f.elements.name.value.trim(),category:f.elements.category.value,rest:n(f.elements.rest.value)||90,warmup:f.elements.warmup.checked,rpe:'',sets});save();closeModal();render();});}
 function addTimedModal(){showModal('Work / rest intervals',`<form id="timed-form" class="form-stack"><div class="field"><label>Block name</label><input class="input" name="name" value="Intervals" required></div><div class="field-grid three"><div class="field"><label>Rounds</label><input class="input" name="rounds" type="number" min="1" max="99" value="8"></div><div class="field"><label>Work sec</label><input class="input" name="work" type="number" min="1" value="40"></div><div class="field"><label>Rest sec</label><input class="input" name="rest" type="number" min="0" value="20"></div></div><button class="btn btn-primary btn-block" type="submit">Add interval timer</button></form>`);$('#timed-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;state.activeWorkout.blocks.push({type:'timed',name:f.elements.name.value,rounds:n(f.elements.rounds.value)||1,work:n(f.elements.work.value)||1,rest:n(f.elements.rest.value),phase:'Ready',remaining:n(f.elements.work.value)||1,currentRound:0,progress:0,running:false,completed:0});save();closeModal();render();});}
 function addCardioModal(){showModal('Cardio intervals',`<form id="cardio-form" class="form-stack"><div class="field"><label>Activity</label><input class="input" name="name" list="cardio-options" value="Run intervals" required><datalist id="cardio-options"><option>Run intervals</option><option>Bike intervals</option><option>Row intervals</option><option>Swim intervals</option><option>Walk intervals</option></datalist></div><div class="field-grid"><div class="field"><label>Number of splits</label><input class="input" name="rounds" type="number" min="1" value="6"></div><div class="field"><label>Metric</label><select class="select" name="mode"><option>Distance & pace</option><option>Time & distance</option><option>Time only</option></select></div></div><button class="btn btn-primary btn-block" type="submit">Add cardio block</button></form>`);$('#cardio-form').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;state.activeWorkout.blocks.push({type:'cardio',name:f.elements.name.value,rounds:n(f.elements.rounds.value)||1,mode:f.elements.mode.value,splits:[]});save();closeModal();render();});}
 
