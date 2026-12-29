@@ -1,7 +1,11 @@
 name: Publish Tempo environments
 on:
   push:
-    branches: [main, uat, dev]
+    branches: [main]
+  workflow_run:
+    workflows: ['Stage updated']
+    types: [completed]
+    branches: [dev, uat]
   workflow_dispatch:
 permissions:
   contents: read

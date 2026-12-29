@@ -1,0 +1,10 @@
+name: Stage updated
+on:
+  push:
+    branches: [dev, uat]
+permissions: {}
+jobs:
+  ready:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Stage ready for Pages publication"
