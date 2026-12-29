@@ -4,3 +4,6 @@
 @keyframes rise{from{transform:translateY(25px);opacity:.7}to{transform:translateY(0);opacity:1}}
 @media(min-width:700px){.app-shell{padding-left:30px;padding-right:30px}.modal-backdrop{align-items:center}.modal{border-radius:26px;padding-bottom:22px}.bottom-nav{bottom:14px;border:1px solid var(--line);border-radius:24px;padding-bottom:12px;box-shadow:0 15px 45px #0007}}
 @media(max-width:370px){.app-shell{padding-left:14px;padding-right:14px}.today-top{grid-template-columns:1fr 1fr}.card{padding:14px}.macro-row{grid-template-columns:38px 1fr 45px;gap:6px}.field-grid.four{grid-template-columns:repeat(2,1fr)}}
+
+.btn.exercise-result { justify-content: flex-start; text-align: left; gap: 12px; }
+.exercise-result img { flex: 0 0 64px; object-fit: contain; border-radius: 8px; background: white; }

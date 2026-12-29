@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const prefix = 'tempo-shell:' + scope.pathname + ':';
-const cacheName = prefix + 'exercise-v1';
+const cacheName = prefix + 'exercise-photos-v1';
 const files = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icons/icon.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)));

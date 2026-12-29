@@ -131,7 +131,22 @@ async function setupExerciseSearch(form) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'btn btn-quiet';
-        button.textContent = row.name + ' · ' + row.primaryMuscles.join(', ');
+        button.classList.add('exercise-result');
+        const photoPath = row.images?.[0];
+        if (typeof photoPath === 'string' && /^[\w.-]+\/[\w.-]+\.jpg$/i.test(photoPath)) {
+          const image = document.createElement('img');
+          image.alt = '';
+          image.width = 64;
+          image.height = 64;
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          image.addEventListener('error', () => image.remove(), { once: true });
+          image.src = new URL('../exercises/' + photoPath, exerciseCatalogURL).href;
+          button.append(image);
+        }
+        const label = document.createElement('span');
+        label.textContent = row.name + ' · ' + row.primaryMuscles.join(', ');
+        button.append(label);
         button.onclick = () => {
           name.value = row.name;
           results.replaceChildren();
